@@ -1,11 +1,11 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import ProductivityFilters from './ProductivityFilters';
 import { duration, daysAgoDate, todayIn, dateLabel } from '@/lib/format';
 import CategoryEditor from './CategoryEditor';
 
-export const metadata = { title: 'Productivity · WorkInvigilator' };
+export const metadata = { title: 'Productivity · WorkBuddy' };
 
 const BAND_LABEL = { great: 'Great', good: 'Good', average: 'Average', review: 'Review' };
 const BAND_PILL = {

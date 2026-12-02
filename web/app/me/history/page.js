@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { Suspense } from 'react';
 import { api, requireUser } from '@/lib/api';
 import RangeFilter from '@/components/RangeFilter';
@@ -15,7 +15,7 @@ import {
   breakSecondsOf,
 } from '@/lib/format';
 
-export const metadata = { title: 'My history · WorkInvigilator' };
+export const metadata = { title: 'My history · WorkBuddy' };
 
 export default async function HistoryPage({ searchParams }) {
   const params = await searchParams;

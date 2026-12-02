@@ -1,8 +1,8 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { api, requireUser } from '@/lib/api';
 import CorrectionsQueue from './CorrectionsQueue';
 
-export const metadata = { title: 'Time corrections · WorkInvigilator' };
+export const metadata = { title: 'Time corrections · WorkBuddy' };
 
 const TABS = [
   ['pending', 'Waiting'],

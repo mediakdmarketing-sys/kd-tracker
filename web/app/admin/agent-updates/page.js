@@ -1,8 +1,8 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import AgentUpdatesTable from '@/components/AgentUpdatesTable';
 import PublishReleaseForm from './PublishReleaseForm';
 
-export const metadata = { title: 'Agent updates · WorkInvigilator' };
+export const metadata = { title: 'Agent updates · WorkBuddy' };
 
 export default async function AgentUpdatesPage() {
   const [user, data] = await Promise.all([requireUser({ adminOnly: true }), api('/api/admin/agent-updates')]);

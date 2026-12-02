@@ -1,4 +1,4 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import { todayIn } from '@/lib/format';
 import MonthFilter from './MonthFilter';
 import AttendanceChart from './AttendanceChart';
@@ -8,7 +8,7 @@ import DepartmentBars from './DepartmentBars';
 import TeamToday from './TeamToday';
 import Attention from './Attention';
 
-export const metadata = { title: 'Dashboard · WorkInvigilator' };
+export const metadata = { title: 'Dashboard · WorkBuddy' };
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 

@@ -23,7 +23,7 @@ const settings = require('../../services/settings');
 const { ApiError, badRequest, conflict, forbidden, unauthorized, notFound } = require('../../utils/errors');
 const sessions = require('./sessions.service');
 
-const ISSUER = 'WorkInvigilator';
+const ISSUER = 'WorkBuddy';
 const RECOVERY_COUNT = 10;
 
 const tooMany = (minutes) =>

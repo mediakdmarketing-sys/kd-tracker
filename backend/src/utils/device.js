@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const config = require('../config');
 
 function browserOf(ua) {
-  if (/WorkInvigilator|WorkBuddy|Electron/i.test(ua)) return 'Desktop app';
+  if (/WorkBuddy|WorkBuddy|Electron/i.test(ua)) return 'Desktop app';
   if (/okhttp|Dalvik/i.test(ua)) return 'Android app';
   if (/Edg\//i.test(ua)) return 'Edge';
   if (/OPR\/|Opera/i.test(ua)) return 'Opera';

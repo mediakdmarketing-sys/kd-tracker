@@ -31,7 +31,7 @@ function updateBanner() {
   }
   if (update.phase === 'installing') {
     return `<div class="card" id="update-banner"><strong>Installing${version}…</strong>
-      <div class="muted" style="margin-top:4px">WorkInvigilator restarts by itself.</div></div>`;
+      <div class="muted" style="margin-top:4px">WorkBuddy restarts by itself.</div></div>`;
   }
   if (update.phase === 'ready') {
     // The agent restarts to install, which would cut a capture short: only offer it when idle.
@@ -108,7 +108,7 @@ function signInView() {
   // to see *that* even though they took no action here that would set the local `error`.
   const message = error || state?.lastError;
   return h(`
-    <h1>WorkInvigilator</h1>
+    <h1>WorkBuddy</h1>
     <p class="muted" style="margin:0 0 14px">Sign in with your work email.</p>
     ${message ? `<div class="error">${escape(message)}</div>` : ''}
     <div class="card">

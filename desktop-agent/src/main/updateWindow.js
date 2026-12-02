@@ -23,7 +23,7 @@ function open() {
     skipTaskbar: false,
     show: false,
     hasShadow: false,
-    title: 'WorkInvigilator update',
+    title: 'WorkBuddy update',
     icon: path.join(__dirname, '..', 'assets', 'logo.png'),
     webPreferences: {
       preload: path.join(__dirname, 'updatePreload.js'),

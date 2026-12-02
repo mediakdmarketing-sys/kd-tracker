@@ -38,9 +38,9 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   try {
     const employee = await getEmployee(id);
-    return { title: `${employee.name} · WorkInvigilator` };
+    return { title: `${employee.name} · WorkBuddy` };
   } catch {
-    return { title: 'Employee · WorkInvigilator' };
+    return { title: 'Employee · WorkBuddy' };
   }
 }
 

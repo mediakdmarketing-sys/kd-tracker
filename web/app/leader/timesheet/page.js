@@ -1,10 +1,10 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import { api, requireUser } from '@/lib/api';
 import { todayIn } from '@/lib/format';
 import RangeFilter from '@/components/RangeFilter';
 import LiveTimesheet from '../../admin/timesheet/LiveTimesheet';
 
-export const metadata = { title: 'Team timesheet · WorkInvigilator' };
+export const metadata = { title: 'Team timesheet · WorkBuddy' };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

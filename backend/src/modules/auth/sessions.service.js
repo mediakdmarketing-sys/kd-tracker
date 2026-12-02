@@ -258,7 +258,7 @@ async function announceNewDevice(employee, { device, info, client }) {
       const when = new Date().toUTCString();
       await mailer.send({
         to: employee.email,
-        subject: 'New sign-in on your WorkInvigilator account',
+        subject: 'New sign-in on your WorkBuddy account',
         text:
           `Hi ${employee.name},\n\nYour account was just signed in to from a device we have not seen before.\n\n` +
           `Device: ${device.label}\nAddress: ${info?.ip || 'unknown'}\nTime: ${when}\n\n` +

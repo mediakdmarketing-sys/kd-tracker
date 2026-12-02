@@ -1,8 +1,8 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import ThemeToggle from '@/components/ThemeToggle';
 import ResetForm from './ResetForm';
 
-export const metadata = { title: 'Choose a new password · WorkInvigilator' };
+export const metadata = { title: 'Choose a new password · WorkBuddy' };
 
 export default function ResetPasswordPage() {
   return (
@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
             <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="" width={44} height={44} />
-              <span className="brand-word" style={{ fontSize: 27 }}>WorkInvigilator</span>
+              <span className="brand-word" style={{ fontSize: 27 }}>WorkBuddy</span>
             </h1>
             <p>Choose a new password.</p>
           </div>

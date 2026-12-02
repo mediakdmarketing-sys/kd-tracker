@@ -1,4 +1,4 @@
-import '@fontsource-variable/plus-jakarta-sans';
+﻿import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/inter';
 import './globals.css';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
@@ -9,12 +9,12 @@ import InstallPrompt from '@/components/InstallPrompt';
 // --font-display / --font tokens name the families these imports register.
 
 export const metadata = {
-  title: 'WorkInvigilator',
+  title: 'WorkBuddy',
   description: 'Attendance and work monitoring portal',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'WorkInvigilator',
+    title: 'WorkBuddy',
   },
   icons: {
     icon: [

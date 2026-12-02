@@ -1,9 +1,9 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import CreateDepartmentForm from './CreateDepartmentForm';
 import DeleteDepartmentButton from './DeleteDepartmentButton';
 import EditDepartmentButton from './EditDepartmentButton';
 
-export const metadata = { title: 'Departments · WorkInvigilator' };
+export const metadata = { title: 'Departments · WorkBuddy' };
 
 export default async function DepartmentsPage() {
   const [, departments, leaders, employees] = await Promise.all([

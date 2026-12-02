@@ -1,10 +1,10 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import LeaveRequestForm from './LeaveRequestForm';
 import CancelLeaveButton from './CancelLeaveButton';
 import LeaveBalance from './LeaveBalance';
 import { dateLabel } from '@/lib/format';
 
-export const metadata = { title: 'Leave · WorkInvigilator' };
+export const metadata = { title: 'Leave · WorkBuddy' };
 
 const STATUS_CLASS = {
   pending: 'pill-idle',

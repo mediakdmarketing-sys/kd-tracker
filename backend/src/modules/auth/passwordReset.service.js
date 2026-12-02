@@ -55,7 +55,7 @@ async function request({ email, info }) {
   try {
     await mailer.send({
       to: row.email,
-      subject: 'Reset your WorkInvigilator password',
+      subject: 'Reset your WorkBuddy password',
       text:
         `Hi ${row.name},\n\nSomeone asked to reset the password for this account. To choose a new one, open this link within ${config.auth.resetMinutes} minutes:\n\n${link}\n\n` +
         'If you did not ask for this, ignore this email: your password stays as it is.',

@@ -1,9 +1,9 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { api, requireUser } from '@/lib/api';
 import { currentMonth, todayIn } from '@/lib/format';
 import MonthCalendar from '@/components/MonthCalendar';
 
-export const metadata = { title: 'Calendar · WorkInvigilator' };
+export const metadata = { title: 'Calendar · WorkBuddy' };
 
 const TITLE = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 

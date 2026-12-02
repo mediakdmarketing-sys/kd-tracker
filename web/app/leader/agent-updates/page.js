@@ -1,7 +1,7 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import AgentUpdatesTable from '@/components/AgentUpdatesTable';
 
-export const metadata = { title: 'Agent updates · WorkInvigilator' };
+export const metadata = { title: 'Agent updates · WorkBuddy' };
 
 /** A team leader's view: who in their team has installed the newest desktop agent. */
 export default async function LeaderAgentUpdatesPage() {

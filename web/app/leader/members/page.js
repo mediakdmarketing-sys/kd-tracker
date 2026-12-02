@@ -1,8 +1,8 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { api, requireUser } from '@/lib/api';
 import LeaderLiveBoard from '@/components/LeaderLiveBoard';
 
-export const metadata = { title: 'Team live board · WorkInvigilator' };
+export const metadata = { title: 'Team live board · WorkBuddy' };
 
 export default async function LeaderMembersPage() {
   const [user, data, agentConfig] = await Promise.all([

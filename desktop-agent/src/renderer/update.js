@@ -25,7 +25,7 @@ function render(next) {
   const msg = $('msg');
   msg.className = 'msg';
   if (info.phase === 'downloading') msg.textContent = `Downloading… ${info.percent || 0}%`;
-  else if (info.phase === 'installing') msg.textContent = 'Installing. WorkInvigilator will restart by itself.';
+  else if (info.phase === 'installing') msg.textContent = 'Installing. WorkBuddy will restart by itself.';
   else if (info.phase === 'error') { msg.textContent = info.message || 'The update failed. Try again.'; msg.className = 'msg err'; }
   else msg.textContent = '';
 

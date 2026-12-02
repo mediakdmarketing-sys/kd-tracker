@@ -1,9 +1,9 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import { daysAgoDate, dateLabel, duration, time, todayIn } from '@/lib/format';
 import CorrectionForm from './CorrectionForm';
 import CancelCorrectionButton from './CancelCorrectionButton';
 
-export const metadata = { title: 'Time corrections · WorkInvigilator' };
+export const metadata = { title: 'Time corrections · WorkBuddy' };
 
 const WINDOW_DAYS = 14; // the server's limit (backend/src/modules/corrections/corrections.service.js)
 const STATUS_CLASS = { pending: 'pill-idle', approved: 'pill-working', rejected: 'pill-flag', cancelled: 'pill-none' };

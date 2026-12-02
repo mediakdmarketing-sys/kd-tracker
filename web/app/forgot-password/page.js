@@ -1,7 +1,7 @@
-import ThemeToggle from '@/components/ThemeToggle';
+﻿import ThemeToggle from '@/components/ThemeToggle';
 import ForgotForm from './ForgotForm';
 
-export const metadata = { title: 'Forgot password · WorkInvigilator' };
+export const metadata = { title: 'Forgot password · WorkBuddy' };
 
 export default function ForgotPasswordPage() {
   return (
@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
             <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="" width={44} height={44} />
-              <span className="brand-word" style={{ fontSize: 27 }}>WorkInvigilator</span>
+              <span className="brand-word" style={{ fontSize: 27 }}>WorkBuddy</span>
             </h1>
             <p>Forgot your password? We will email you a link to choose a new one.</p>
           </div>

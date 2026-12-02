@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -81,13 +81,13 @@ export default function TwoStepCard({ status }) {
 
   function download() {
     const blob = new Blob(
-      [`WorkInvigilator recovery codes\nEach works once. Keep them somewhere safe.\n\n${codes.join('\n')}\n`],
+      [`WorkBuddy recovery codes\nEach works once. Keep them somewhere safe.\n\n${codes.join('\n')}\n`],
       { type: 'text/plain' }
     );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'workinvigilator-recovery-codes.txt';
+    a.download = 'WorkBuddy-recovery-codes.txt';
     a.click();
     URL.revokeObjectURL(url);
   }

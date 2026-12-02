@@ -1,9 +1,9 @@
-import { api, requireUser } from '@/lib/api';
+﻿import { api, requireUser } from '@/lib/api';
 import TwoStepCard from './TwoStepCard';
 import SessionsCard from './SessionsCard';
 import LoginHistoryTable from '@/components/LoginHistoryTable';
 
-export const metadata = { title: 'Security · WorkInvigilator' };
+export const metadata = { title: 'Security · WorkBuddy' };
 
 export default async function SecurityPage() {
   const user = await requireUser({ allowTwoFactorSetup: true });

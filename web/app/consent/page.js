@@ -1,9 +1,9 @@
-import { getSessionUser, api } from '@/lib/api';
+﻿import { getSessionUser, api } from '@/lib/api';
 import NewYorkClock from '@/components/NewYorkClock';
 import ThemeToggle from '@/components/ThemeToggle';
 import ConsentForm from './ConsentForm';
 
-export const metadata = { title: 'What we monitor · WorkInvigilator' };
+export const metadata = { title: 'What we monitor · WorkBuddy' };
 
 /**
  * Story W-3. This page stands between an employee and their first punch-in, and the text on it

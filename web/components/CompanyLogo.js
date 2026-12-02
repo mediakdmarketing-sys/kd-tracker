@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 
@@ -6,7 +6,7 @@ const FALLBACK = '/icons/icon-192.png';
 
 /**
  * The company logo HR uploaded in Settings. With none uploaded (or if it fails to load) the
- * WorkInvigilator mark is shown instead.
+ * WorkBuddy mark is shown instead.
  *
  * @param {{ hasLogo?: boolean, version?: number|null, size?: number }} props
  */

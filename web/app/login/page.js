@@ -1,8 +1,8 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import LoginForm from './LoginForm';
 import ThemeToggle from '@/components/ThemeToggle';
 
-export const metadata = { title: 'Sign in · WorkInvigilator' };
+export const metadata = { title: 'Sign in · WorkBuddy' };
 
 export default function LoginPage() {
   return (
@@ -16,7 +16,7 @@ export default function LoginPage() {
             <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="" width={44} height={44} />
-              <span className="brand-word" style={{ fontSize: 27 }}>WorkInvigilator</span>
+              <span className="brand-word" style={{ fontSize: 27 }}>WorkBuddy</span>
             </h1>
             <p>Sign in with your work email.</p>
           </div>

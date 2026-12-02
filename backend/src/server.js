@@ -1,5 +1,14 @@
 'use strict';
 
+// Force IPv4 DNS — Supabase pooler only listens on IPv4 and some environments
+// (Windows with NAT64) have a very slow AAAA lookup that makes the pg pool timeout.
+const dns = require('dns');
+const originalLookup = dns.lookup.bind(dns);
+dns.lookup = (hostname, options, callback) => {
+  if (typeof options === 'function') { callback = options; options = {}; }
+  originalLookup(hostname, { ...options, family: 4 }, callback);
+};
+
 const config = require('./config');
 const { createApp } = require('./app');
 const { db, destroy } = require('./db');

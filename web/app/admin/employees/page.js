@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import Link from 'next/link';
 import { api, requireUser } from '@/lib/api';
 import RangeFilter from '@/components/RangeFilter';
@@ -8,7 +8,7 @@ import EmployeeCsvActions from './EmployeeCsvActions';
 import { dateLabel } from '@/lib/format';
 import AgentBadge from '@/components/AgentBadge';
 
-export const metadata = { title: 'Employees · WorkInvigilator' };
+export const metadata = { title: 'Employees · WorkBuddy' };
 
 export default async function EmployeesPage({ searchParams }) {
   const params = await searchParams;

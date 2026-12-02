@@ -1,11 +1,11 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import Link from 'next/link';
 import { api, requireUser } from '@/lib/api';
 import RangeFilter from '@/components/RangeFilter';
 import { currentMonth } from '@/lib/format';
 import BonusManager from './BonusManager';
 
-export const metadata = { title: 'Bonuses · WorkInvigilator' };
+export const metadata = { title: 'Bonuses · WorkBuddy' };
 
 export default async function BonusesPage({ searchParams }) {
   const params = await searchParams;
