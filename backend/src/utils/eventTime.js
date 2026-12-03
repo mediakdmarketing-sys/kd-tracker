@@ -19,10 +19,16 @@ function parseInstant(value, field) {
 }
 
 /**
- * A claimed time may be a little ahead of the server (clocks drift), but not meaningfully:
- * a future timestamp is a broken clock or an attempt to extend a shift, and neither should
- * be written to the record.
+ * A claimed time may be ahead of the server due to clock drift. Clamp to server `now` rather
+ * than rejecting — a screenshot taken "in the future" is real work; recording it at server
+ * time is better than losing it.
+ * Returns the clamped value (unchanged if already in the past).
  */
+function clampFuture(ms, now = t.now()) {
+  return ms > now ? now : ms;
+}
+
+/** @deprecated kept for call-sites that only throw; use clampFuture for captures. */
 function rejectFuture(ms, field, now = t.now()) {
   const skewMs = config.offline.maxClockSkewSeconds * 1000;
   if (ms > now + skewMs) {
@@ -43,16 +49,19 @@ function resolveCaptureTime(requested, field, now = t.now()) {
   if (!requested) return now;
 
   const ms = parseInstant(requested, field);
-  rejectFuture(ms, field, now);
+
+  // Clamp future timestamps to server time — a fast device clock is not a reason to discard
+  // a real capture. The server's time is authoritative for where the capture lands in the record.
+  const clamped = clampFuture(ms, now);
 
   const oldestAllowed = t.daysAgo(config.offline.maxCaptureAgeDays, now);
-  if (ms < oldestAllowed) {
+  if (clamped < oldestAllowed) {
     throw badRequest(
       `${field} is older than the ${config.offline.maxCaptureAgeDays}-day upload window and was not stored.`
     );
   }
 
-  return ms;
+  return clamped;
 }
 
 /**
@@ -105,4 +114,4 @@ function resolvePunchTime({ requested, field = 'at', floorMs, now = t.now() }) {
   return { at: ms, backdated: true, capped: false, reason: null };
 }
 
-module.exports = { parseInstant, rejectFuture, resolveCaptureTime, resolvePunchTime };
+module.exports = { parseInstant, clampFuture, rejectFuture, resolveCaptureTime, resolvePunchTime };
