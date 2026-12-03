@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import NavLink from './NavLink';
 import LogoutButton from './LogoutButton';
@@ -9,6 +9,7 @@ import NotificationBell from './NotificationBell';
 import BackButton from './BackButton';
 import NewYorkClock from './NewYorkClock';
 import ThemeToggle from './ThemeToggle';
+import { call } from '@/lib/client';
 
 const COLLAPSE_KEY = 'kd_sidebar_collapsed';
 const COLLAPSE_WIDTH_PX = 900; // matches the old auto-collapse breakpoint, now just the default
@@ -156,6 +157,16 @@ const Icon = {
       <path d="M9 15l2 2 4-4" />
     </svg>
   ),
+  customize: (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 6h16M4 12h10M4 18h7" />
+      <circle cx="19" cy="17" r="2.5" />
+      <path d="M19 14.5v-1M19 21.5v-2" />
+      <path d="M16.4 15.4l-.7-.7M22.3 20.6l-1.4-1.4" />
+      <path d="M14 17h1.5M23.5 17H22" />
+      <path d="M16.4 18.6l-.7.7M22.3 13.4l-1.4 1.4" />
+    </svg>
+  ),
 };
 
 // Grouped so related pages sit together — matches how the nav reads, not an arbitrary split.
@@ -225,11 +236,120 @@ const USER_GROUP = {
   ],
 };
 
+// Drag handle icon
+function DragHandle() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ opacity: 0.4, flexShrink: 0 }}>
+      <circle cx="9" cy="5" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="5" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="19" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="19" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+// Inline customize panel with drag-to-reorder + show/hide checkboxes
+function CustomizePanel({ allGroups, hidden, order, onToggle, onReorder, onClose }) {
+  const dragRef = useRef(null);
+  const [dragOver, setDragOver] = useState(null);
+
+  // Flatten all links in current order
+  const allLinks = allGroups.flatMap((g) => g.links);
+  const orderedLinks = order.length
+    ? [...allLinks].sort((a, b) => {
+        const ai = order.indexOf(a.href);
+        const bi = order.indexOf(b.href);
+        if (ai === -1 && bi === -1) return 0;
+        if (ai === -1) return 1;
+        if (bi === -1) return -1;
+        return ai - bi;
+      })
+    : allLinks;
+
+  function handleDragStart(href) {
+    dragRef.current = href;
+  }
+
+  function handleDrop(targetHref) {
+    if (!dragRef.current || dragRef.current === targetHref) return;
+    const hrefs = orderedLinks.map((l) => l.href);
+    const fromIdx = hrefs.indexOf(dragRef.current);
+    const toIdx = hrefs.indexOf(targetHref);
+    const next = [...hrefs];
+    next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, dragRef.current);
+    dragRef.current = null;
+    setDragOver(null);
+    onReorder(next);
+  }
+
+  return (
+    <div style={{
+      position: 'absolute',
+      bottom: '100%',
+      left: 0,
+      right: 0,
+      background: 'var(--surface)',
+      border: '1px solid var(--border)',
+      borderRadius: 8,
+      boxShadow: '0 -4px 16px rgba(0,0,0,0.12)',
+      padding: '12px 0 8px',
+      zIndex: 100,
+      maxHeight: '60vh',
+      overflowY: 'auto',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px 8px', borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customize sidebar</span>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 16, lineHeight: 1 }}>✕</button>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '0 14px 8px' }}>Drag to reorder · toggle to show/hide</div>
+      {orderedLinks.map((link) => (
+        <div
+          key={link.href}
+          draggable
+          onDragStart={() => handleDragStart(link.href)}
+          onDragOver={(e) => { e.preventDefault(); setDragOver(link.href); }}
+          onDragLeave={() => setDragOver(null)}
+          onDrop={() => handleDrop(link.href)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '6px 14px',
+            cursor: 'grab',
+            fontSize: 13,
+            background: dragOver === link.href ? 'var(--accent-soft, rgba(99,102,241,0.08))' : 'transparent',
+            borderTop: dragOver === link.href ? '2px solid var(--accent)' : '2px solid transparent',
+            transition: 'background 0.1s',
+            opacity: hidden.includes(link.href) ? 0.45 : 1,
+          }}
+        >
+          <DragHandle />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flex: 1 }}>
+            <input
+              type="checkbox"
+              checked={!hidden.includes(link.href)}
+              onChange={() => onToggle(link.href)}
+              style={{ width: 15, height: 15, accentColor: 'var(--accent)', cursor: 'pointer' }}
+            />
+            <span style={{ color: 'var(--text)' }}>{link.label}</span>
+          </label>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AppShell({ user, children }) {
   // Starts uncollapsed on the server render (no way to know viewport/localStorage there) and
   // corrects itself on mount — same one-frame flash every client-only-preference UI has, not
   // worth a cookie round-trip to avoid for a nav width.
   const [collapsed, setCollapsed] = useState(false);
+  const [hidden, setHidden] = useState([]);
+  const [order, setOrder] = useState([]);
+  const [customizing, setCustomizing] = useState(false);
 
   useEffect(() => {
     let stored = null;
@@ -245,6 +365,16 @@ export default function AppShell({ user, children }) {
     }
   }, []);
 
+  // Load sidebar prefs from server on mount
+  useEffect(() => {
+    call('/api/auth/me/sidebar-prefs')
+      .then((data) => {
+        if (Array.isArray(data?.hidden)) setHidden(data.hidden);
+        if (Array.isArray(data?.order)) setOrder(data.order);
+      })
+      .catch(() => {});
+  }, []);
+
   function toggleCollapsed() {
     setCollapsed((prev) => {
       const next = !prev;
@@ -257,6 +387,19 @@ export default function AppShell({ user, children }) {
     });
   }
 
+  const toggleHidden = useCallback((href) => {
+    setHidden((prev) => {
+      const next = prev.includes(href) ? prev.filter((h) => h !== href) : [...prev, href];
+      call('/api/auth/me/sidebar-prefs', { method: 'PATCH', body: { hidden: next } }).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const handleReorder = useCallback((nextOrder) => {
+    setOrder(nextOrder);
+    call('/api/auth/me/sidebar-prefs', { method: 'PATCH', body: { order: nextOrder } }).catch(() => {});
+  }, []);
+
   // "Me" leads for every role, with "Team" sitting right after it for a Leader — the
   // account's own shift/leave links are what a person reaches for first when they open
   // the app, ahead of the department- or company-wide sections below them.
@@ -265,12 +408,35 @@ export default function AppShell({ user, children }) {
     ...group,
     links: group.links.filter((link) => link.href !== '/admin/payroll' || user.isAccountAdmin),
   }));
-  const groups =
+
+  const allGroups =
     user.role === 'admin'
       ? [USER_GROUP, ...adminGroups]
       : user.role === 'leader'
       ? [USER_GROUP, ...LEADER_GROUPS]
       : [{ ...USER_GROUP, label: null }];
+
+  // All links flat, filtered
+  const allLinks = allGroups.flatMap((g) => g.links).filter((l) => !hidden.includes(l.href));
+
+  // When user has a custom order, render as one flat list (cross-group reorder works).
+  // Otherwise keep the original grouped layout.
+  const groups = order.length
+    ? [{
+        label: null,
+        links: [...allLinks].sort((a, b) => {
+          const ai = order.indexOf(a.href);
+          const bi = order.indexOf(b.href);
+          if (ai === -1 && bi === -1) return 0;
+          if (ai === -1) return 1;
+          if (bi === -1) return -1;
+          return ai - bi;
+        }),
+      }]
+    : allGroups.map((group) => ({
+        ...group,
+        links: group.links.filter((link) => !hidden.includes(link.href)),
+      })).filter((g) => g.links.length > 0);
 
   const initials = (user.name || '?')
     .split(' ')
@@ -278,6 +444,9 @@ export default function AppShell({ user, children }) {
     .slice(0, 2)
     .join('')
     .toUpperCase();
+
+  // Only admins and leaders can customize their sidebar
+  const canCustomize = user.role === 'admin' || user.role === 'leader';
 
   return (
     <div className="shell">
@@ -306,7 +475,17 @@ export default function AppShell({ user, children }) {
             </div>
           ))}
 
-          <div className="sidebar-foot">
+          <div className="sidebar-foot" style={{ position: 'relative' }}>
+            {customizing && canCustomize && (
+              <CustomizePanel
+                allGroups={allGroups}
+                hidden={hidden}
+                order={order}
+                onToggle={toggleHidden}
+                onReorder={handleReorder}
+                onClose={() => setCustomizing(false)}
+              />
+            )}
             <div className="inline" style={{ width: '100%' }}>
               <div className="avatar">{initials}</div>
               <div className="whoami">
@@ -327,6 +506,31 @@ export default function AppShell({ user, children }) {
               >
                 Change password
               </Link>
+            )}
+            {canCustomize && (
+              <button
+                type="button"
+                onClick={() => setCustomizing((v) => !v)}
+                title="Customize sidebar"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: customizing ? 'var(--accent-soft, rgba(99,102,241,0.1))' : 'none',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  color: customizing ? 'var(--accent)' : 'var(--text-muted)',
+                  fontSize: 12,
+                  padding: '5px 8px',
+                  width: '100%',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  transition: 'color 0.15s',
+                }}
+              >
+                {Icon.customize}
+                {!collapsed && <span>Customize sidebar</span>}
+              </button>
             )}
             <ThemeToggle collapsed={collapsed} />
             <LogoutButton />

@@ -168,6 +168,39 @@ router.get(
   })
 );
 
+router.get(
+  '/me/sidebar-prefs',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const row = await require('../../db').db()('employees').where({ id: req.user.id }).select('sidebar_prefs').first();
+    res.json({ hidden: row?.sidebar_prefs?.hidden ?? [], order: row?.sidebar_prefs?.order ?? [] });
+  })
+);
+
+router.patch(
+  '/me/sidebar-prefs',
+  authenticate,
+  validate(z.object({
+    hidden: z.array(z.string()).max(50).optional(),
+    order: z.array(z.string()).max(100).optional(),
+  })),
+  asyncHandler(async (req, res) => {
+    const { db } = require('../../db');
+    const t = require('../../utils/time');
+    const row = await db()('employees').where({ id: req.user.id }).select('sidebar_prefs').first();
+    const current = row?.sidebar_prefs ?? {};
+    const updated = {
+      hidden: req.body.hidden ?? current.hidden ?? [],
+      order: req.body.order ?? current.order ?? [],
+    };
+    await db()('employees').where({ id: req.user.id }).update({
+      sidebar_prefs: JSON.stringify(updated),
+      updated_at: t.now(),
+    });
+    res.json(updated);
+  })
+);
+
 // --- Security: two-step sign-in, where you are signed in, and what has been tried --------------
 
 router.get(
