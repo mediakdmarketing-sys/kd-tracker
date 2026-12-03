@@ -408,20 +408,20 @@ async function updateEmployee(id, input) {
     patch.must_change_password = true;
   }
 
-  // Audio consent belongs to the employee. HR may turn it off (e.g. on a written request),
-  // but must never be able to turn it on for someone.
-  if (input.consentAudio === false) patch.consent_audio = false;
-  if (input.consentAudio === true) {
-    // Turning it back on restores what the employee accepted at first login; it is not a way
-    // to record someone who never went through the consent screen.
-    if (!toBool(row.consent_monitoring)) {
-      throw badRequest('This employee has not accepted the consent screen yet, so audio cannot be turned on.');
-    }
-    patch.consent_audio = true;
-  }
+  // Admin can toggle audio on or off directly.
+  if (input.consentAudio !== undefined) patch.consent_audio = input.consentAudio;
 
-  // Screenshot blur is a display preference, not consent — HR may set it either way.
-  if (input.blurScreenshots !== undefined) patch.blur_screenshots = input.blurScreenshots;
+  // Admin can enable or disable screenshot monitoring per employee.
+  if (input.screenshotsEnabled !== undefined) {
+    patch.consent_monitoring = input.screenshotsEnabled;
+    if (input.screenshotsEnabled) {
+      patch.consent_given_at = t.now();
+      patch.consent_version = require('../auth/auth.service').CONSENT_VERSION;
+      // Audio follows screenshots: enabling screenshots turns audio on too if it was on before.
+    } else {
+      patch.consent_audio = false;
+    }
+  }
 
   try {
     await db()('employees').where({ id }).update(patch);

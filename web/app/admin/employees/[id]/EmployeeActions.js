@@ -303,60 +303,80 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
             {showEdit ? 'Cancel edit' : 'Edit details'}
           </button>
 
-          {employee.consent.audio ? (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy !== null}
-              onClick={() =>
-                update(
-                  { consentAudio: false },
-                  'audio',
-                  {
-                    title: 'Turn off audio sampling?',
-                    message: `Audio recording will be disabled for ${employee.name}. Do this only at their request.`,
-                    confirmLabel: 'Turn off audio',
-                    danger: false,
-                  }
-                )
-              }
-            >
-              {busy === 'audio' ? 'Saving…' : 'Turn off audio'}
-            </button>
-          ) : employee.consent.monitoring ? (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy !== null}
-              onClick={() =>
-                update(
-                  { consentAudio: true },
-                  'audio',
-                  {
-                    title: 'Turn on audio sampling?',
-                    message: `Audio sampling will resume for ${employee.name} and they will be notified. Do this only at their request.`,
-                    confirmLabel: 'Turn on audio',
-                    danger: false,
-                  }
-                )
-              }
-            >
-              {busy === 'audio' ? 'Saving…' : 'Turn on audio'}
-            </button>
-          ) : null}
-
           <button
             type="button"
             className="btn"
             disabled={busy !== null}
-            onClick={() => update({ blurScreenshots: !employee.blurScreenshots }, 'blur')}
+            onClick={() =>
+              update(
+                { screenshotsEnabled: !employee.consent.monitoring },
+                'screenshots',
+                employee.consent.monitoring
+                  ? {
+                      title: 'Turn off screenshots?',
+                      message: `Screenshots and activity monitoring will be disabled for ${employee.name}. Audio will also be turned off.`,
+                      confirmLabel: 'Turn off screenshots',
+                      danger: true,
+                    }
+                  : {
+                      title: 'Turn on screenshots?',
+                      message: `Screenshots and activity monitoring will be enabled for ${employee.name}.`,
+                      confirmLabel: 'Turn on screenshots',
+                      danger: false,
+                    }
+              )
+            }
           >
-            {busy === 'blur'
+            {busy === 'screenshots'
               ? 'Saving…'
-              : employee.blurScreenshots
-              ? 'Show unblurred'
-              : 'Blur screenshots'}
+              : employee.consent.monitoring
+              ? 'Screenshots ON'
+              : 'Screenshots OFF'}
           </button>
+
+          {employee.consent.monitoring && (
+            employee.consent.audio ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={busy !== null}
+                onClick={() =>
+                  update(
+                    { consentAudio: false },
+                    'audio',
+                    {
+                      title: 'Turn off audio sampling?',
+                      message: `Audio recording will be disabled for ${employee.name}.`,
+                      confirmLabel: 'Turn off audio',
+                      danger: false,
+                    }
+                  )
+                }
+              >
+                {busy === 'audio' ? 'Saving…' : 'Audio ON'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                disabled={busy !== null}
+                onClick={() =>
+                  update(
+                    { consentAudio: true },
+                    'audio',
+                    {
+                      title: 'Turn on audio sampling?',
+                      message: `Audio sampling will be enabled for ${employee.name}.`,
+                      confirmLabel: 'Turn on audio',
+                      danger: false,
+                    }
+                  )
+                }
+              >
+                {busy === 'audio' ? 'Saving…' : 'Audio OFF'}
+              </button>
+            )
+          )}
         </div>
 
         {invite ? (

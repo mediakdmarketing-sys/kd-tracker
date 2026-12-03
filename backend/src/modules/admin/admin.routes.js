@@ -355,11 +355,10 @@ const updateEmployeeSchema = z.object({
   employeeCode: z.string().max(50).nullable().optional(),
   birthday: DATE.nullable().optional(),
   timezone: z.string().max(64).optional(),
-  // HR can switch audio off, and back on for someone who has already accepted monitoring consent
-  // (see admin.service). The employee is told either way.
+  // Admin can switch audio on or off for any employee.
   consentAudio: z.boolean().optional(),
-  // Display preference, not consent — admin-controlled in both directions.
-  blurScreenshots: z.boolean().optional(),
+  // Admin can enable or disable screenshot monitoring per employee.
+  screenshotsEnabled: z.boolean().optional(),
 });
 
 router.get(
