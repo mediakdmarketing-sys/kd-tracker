@@ -47,28 +47,70 @@
         }
       });
 
+      // Attempts to open the system loopback (speaker output) stream.
+      // Two strategies are tried in order; both fail silently so mic-only recording continues.
+      async function tryLoopbackStream() {
+        // Strategy 1: Stereo Mix / loopback audio input device — works on all Windows versions
+        // when the device is enabled in Sound settings (right-click speaker → Show disabled devices).
+        // enumerateDevices labels are populated because getUserMedia for mic was already called.
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const loopbackDev = devices.find(
+            (d) =>
+              d.kind === 'audioinput' &&
+              /stereo mix|what u hear|wave out|sum|loopback|mixagem/i.test(d.label),
+          );
+          if (loopbackDev) {
+            return await navigator.mediaDevices.getUserMedia({
+              audio: { deviceId: { exact: loopbackDev.deviceId } },
+            });
+          }
+        } catch {}
+
+        // Strategy 2: desktopCapturer — Windows 10 1803+ only.
+        try {
+          const sourceId = await window.recorder.getLoopbackSourceId();
+          if (!sourceId) return null;
+          return await navigator.mediaDevices.getUserMedia({
+            audio: { mandatory: { chromeMediaSource: 'desktop' } },
+            video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId } },
+          });
+        } catch {}
+
+        return null;
+      }
+
       window.recorder.onStart(async ({ durationSeconds }) => {
         let stream = null;
+        let loopbackStream = null;
 
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          loopbackStream = await tryLoopbackStream();
 
-          // --- Silence / mute detection (Sprint 7) ------------------------------------
-          // Tap the stream through a Web Audio AnalyserNode and collect the peak RMS
-          // level across the whole sample. A sample whose peak never rises above the
-          // threshold (roughly -50 dBFS) was almost certainly recorded with the mic
-          // muted or disconnected.
-          const track = stream.getAudioTracks()[0];
+          // Stop loopback video tracks immediately — we only want its audio.
+          if (loopbackStream) loopbackStream.getVideoTracks().forEach((t) => t.stop());
+
+          // Mix mic + loopback (if available) through a shared AudioContext destination.
+          const micTrack = stream.getAudioTracks()[0];
           const audioCtx = new AudioContext();
-          const source = audioCtx.createMediaStreamSource(stream);
+          const dest = audioCtx.createMediaStreamDestination();
+
+          const micSource = audioCtx.createMediaStreamSource(stream);
+          micSource.connect(dest);
+
+          if (loopbackStream && loopbackStream.getAudioTracks().length > 0) {
+            const loopbackSource = audioCtx.createMediaStreamSource(loopbackStream);
+            loopbackSource.connect(dest);
+          }
+
+          // Silence / mute detection: tap mic through an analyser.
           const analyser = audioCtx.createAnalyser();
           analyser.fftSize = 2048;
-          source.connect(analyser);
+          micSource.connect(analyser);
 
           const pcm = new Float32Array(analyser.fftSize);
           let peakRms = 0;
-
-          // Sample the analyser every 200 ms for the duration of the recording.
           const SILENCE_THRESHOLD = 0.002; // ~-54 dBFS
           const pollInterval = setInterval(() => {
             analyser.getFloatTimeDomainData(pcm);
@@ -77,13 +119,13 @@
             const rms = Math.sqrt(sum / pcm.length);
             if (rms > peakRms) peakRms = rms;
           }, 200);
-          // ---------------------------------------------------------------------------
 
           const chunks = [];
           const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
             ? 'audio/webm;codecs=opus'
             : 'audio/webm';
-          const rec = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 });
+          // Record from the mixed destination stream, not the raw mic stream.
+          const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 32000 });
 
           rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
 
@@ -91,17 +133,15 @@
             clearInterval(pollInterval);
             audioCtx.close();
             stream.getTracks().forEach((t) => t.stop());
+            loopbackStream?.getTracks().forEach((t) => t.stop());
             const blob = new Blob(chunks, { type: mime });
             const buffer = new Uint8Array(await blob.arrayBuffer());
             window.recorder.done({
               data: Array.from(buffer),
               durationSeconds,
               mimeType: mime,
-              // true  → entire sample was silence (mic muted / disconnected)
-              // false → at least one window had audible signal
-              // Also true when the system reports the capture source as muted (a mute key or
-              // privacy switch), which can still deliver faint noise on some hardware.
-              micMuted: peakRms < SILENCE_THRESHOLD || track.muted === true,
+              micMuted: peakRms < SILENCE_THRESHOLD || micTrack.muted === true,
+              loopback: loopbackStream !== null,
             });
           };
 
@@ -109,6 +149,7 @@
           setTimeout(() => rec.state !== 'inactive' && rec.stop(), durationSeconds * 1000);
         } catch (err) {
           stream?.getTracks().forEach((t) => t.stop());
+          loopbackStream?.getTracks().forEach((t) => t.stop());
           window.recorder.done({ error: String(err && err.message ? err.message : err) });
         }
       });

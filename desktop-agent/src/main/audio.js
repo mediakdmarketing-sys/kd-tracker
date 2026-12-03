@@ -137,7 +137,7 @@ function registerHandlers() {
     }
   });
 
-  ipcMain.on('recorder:done', (_event, { data, durationSeconds, mimeType, micMuted, error }) => {
+  ipcMain.on('recorder:done', (_event, { data, durationSeconds, mimeType, micMuted, loopback, error }) => {
     if (!pending) return;
 
     if (error) {
@@ -148,6 +148,8 @@ function registerHandlers() {
       pending({ unavailable: true, reason: String(error).slice(0, 200) });
       return;
     }
+
+    if (loopback) logger.info('Audio sample includes system loopback (mic + speaker)');
 
     pending({
       buffer: Buffer.from(data),
