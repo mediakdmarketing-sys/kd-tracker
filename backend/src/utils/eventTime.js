@@ -41,27 +41,13 @@ function rejectFuture(ms, field, now = t.now()) {
 /**
  * Time for a capture (screenshot, audio sample, activity ping).
  *
- * Backdating is expected here and has no effect on pay, so the window is generous — it only
- * has to be short enough that a capture is not already at the end of its retention life when
- * it arrives.
+ * Server time is always used — the device clock is ignored. This avoids rejections caused
+ * by a wrong system clock on the employee's machine. The tradeoff is that a capture queued
+ * offline will be recorded at upload time rather than capture time, which is acceptable for
+ * this use case (employees are mostly online).
  */
-function resolveCaptureTime(requested, field, now = t.now()) {
-  if (!requested) return now;
-
-  const ms = parseInstant(requested, field);
-
-  // Clamp future timestamps to server time — a fast device clock is not a reason to discard
-  // a real capture. The server's time is authoritative for where the capture lands in the record.
-  const clamped = clampFuture(ms, now);
-
-  const oldestAllowed = t.daysAgo(config.offline.maxCaptureAgeDays, now);
-  if (clamped < oldestAllowed) {
-    throw badRequest(
-      `${field} is older than the ${config.offline.maxCaptureAgeDays}-day upload window and was not stored.`
-    );
-  }
-
-  return clamped;
+function resolveCaptureTime(_requested, _field, now = t.now()) {
+  return now;
 }
 
 /**

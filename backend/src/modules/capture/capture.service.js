@@ -58,7 +58,7 @@ function decodeBase64(input, { field }) {
  * (ADR-0004).
  */
 async function requireCapturableShift(employee, at = t.now()) {
-  let shift = await db()('attendance')
+  const shift = await db()('attendance')
     .where({ employee_id: employee.id })
     .andWhere('punch_in', '<=', at)
     .andWhere((b) => b.whereNull('punch_out').orWhere('punch_out', '>=', at))
@@ -66,20 +66,9 @@ async function requireCapturableShift(employee, at = t.now()) {
     .first();
 
   if (!shift) {
-    // A slow device clock can push the capture timestamp before the shift window.
-    // If the employee has a currently open shift, accept the capture at server time.
-    const now = t.now();
-    if (at !== now) {
-      shift = await db()('attendance')
-        .where({ employee_id: employee.id, status: 'open' })
-        .orderBy('punch_in', 'desc')
-        .first();
-    }
-    if (!shift) {
-      throw conflict('Capture is only accepted for time that falls inside a shift.', {
-        capturedAt: toIso(at),
-      });
-    }
+    throw conflict('Capture is only accepted for time that falls inside a shift.', {
+      capturedAt: toIso(at),
+    });
   }
 
   // Was the employee on a break at that moment? Checked against the break rows rather than
