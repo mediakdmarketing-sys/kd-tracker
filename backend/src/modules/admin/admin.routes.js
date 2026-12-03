@@ -567,6 +567,25 @@ router.patch(
   })
 );
 
+router.delete(
+  '/employees/:id',
+  requireAccountAdmin,
+  asyncHandler(async (req, res) => {
+    const result = await service.deleteEmployee(req.params.id, {
+      actorId: req.user.id,
+      isAccountAdmin: req.user.isAccountAdmin,
+    });
+    await audit.record(req, {
+      action: audit.ACTIONS.DELETED_EMPLOYEE,
+      targetEmployeeId: req.params.id,
+      targetType: 'employee',
+      targetId: req.params.id,
+      details: { permanent: true },
+    });
+    res.json(result);
+  })
+);
+
 // --- Audit trail (story D-5) --------------------------------------------------------------
 
 const auditQuery = z.object({

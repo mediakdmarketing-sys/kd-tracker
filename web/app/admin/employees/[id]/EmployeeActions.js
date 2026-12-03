@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { patch, call } from '@/lib/client';
+import { patch, call, del } from '@/lib/client';
 import PasswordField from '@/components/PasswordField';
 import InviteCard from '@/components/InviteCard';
 
@@ -649,6 +649,40 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
               </button>
             </div>
           </form>
+        )}
+
+        {canGrant && employee.status === 'inactive' && (
+          <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+            <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 10 }}>
+              Permanent deletion removes all data: shifts, screenshots, payroll records. This cannot be undone.
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={busy !== null}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Permanently delete employee?',
+                  message: `All data for ${employee.name} — shifts, screenshots, payroll, leave — will be deleted forever. This cannot be undone.`,
+                  confirmLabel: 'Delete permanently',
+                  danger: true,
+                });
+                if (!ok) return;
+                setBusy('delete');
+                setError(null);
+                try {
+                  await del(`/api/admin/employees/${employee.id}`);
+                  router.push('/admin/employees');
+                  router.refresh();
+                } catch (err) {
+                  setError(err.message);
+                  setBusy(null);
+                }
+              }}
+            >
+              {busy === 'delete' ? 'Deleting…' : 'Delete permanently'}
+            </button>
+          </div>
         )}
 
         {error ? (

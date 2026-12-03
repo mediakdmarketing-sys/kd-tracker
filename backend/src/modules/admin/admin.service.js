@@ -719,6 +719,21 @@ async function removeLeader({ department, employeeId }) {
   return { department, employeeId, removed: true };
 }
 
+async function deleteEmployee(id, { actorId, isAccountAdmin }) {
+  const row = await db()('employees').where({ id }).first();
+  if (!row) throw notFound('Employee not found');
+  if (id === actorId) throw badRequest('You cannot delete your own account.');
+  if (!isAccountAdmin) throw require('../../utils/errors').forbidden('Only account admins can delete employees.');
+  if (toBool(row.is_account_admin)) throw badRequest('Account admin accounts cannot be deleted. Remove the account admin right first.');
+  if (row.status === 'active') throw badRequest('Deactivate the employee before deleting them.');
+
+  // time_corrections has no CASCADE — delete manually before removing the employee.
+  await db()('time_corrections').where({ employee_id: id }).delete();
+  await db()('employees').where({ id }).delete();
+
+  return { deleted: true };
+}
+
 module.exports = {
   dashboard,
   report,
@@ -727,6 +742,7 @@ module.exports = {
   getEmployee,
   createEmployee,
   updateEmployee,
+  deleteEmployee,
   attendanceSummary,
   listAuditLogs,
   listAuditActions,

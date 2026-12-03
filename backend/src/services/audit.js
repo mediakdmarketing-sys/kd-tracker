@@ -43,6 +43,7 @@ const ACTIONS = {
   CREATED_EMPLOYEE: 'created_employee',
   UPDATED_EMPLOYEE: 'updated_employee',
   DEACTIVATED_EMPLOYEE: 'deactivated_employee',
+  DELETED_EMPLOYEE: 'deleted_employee',
   ASSIGNED_LEADER: 'assigned_leader',
   REMOVED_LEADER: 'removed_leader',
   UPDATED_SETTINGS: 'updated_settings',
