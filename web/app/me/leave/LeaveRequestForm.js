@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 import { todayIn } from '@/lib/format';
 
 const ACCEPTED_PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -35,6 +36,7 @@ const DAY_PART_OPTIONS = [
 
 export default function LeaveRequestForm({ name, email, timezone }) {
   const router = useRouter();
+  const showToast = useToast();
   const today = todayIn(timezone);
 
   const [type, setType] = useState('personal');
@@ -108,9 +110,11 @@ export default function LeaveRequestForm({ name, email, timezone }) {
       setProofFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       setSuccess(true);
+      showToast('Leave request submitted', 'success');
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(false);
     }

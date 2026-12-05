@@ -91,11 +91,12 @@ const config = {
     // Timestamps this far ahead of the server are a broken client clock, not a late upload.
     maxClockSkewSeconds: int('MAX_CLOCK_SKEW_SECONDS', 120),
     // How far back a queued punch event may be dated. Beyond this it is not a network blip
-    // and HR should look at it.
-    maxBackdateHours: int('MAX_BACKDATE_HOURS', 4),
+    // and HR should look at it. Kept deliberately short (5 min default) to prevent timestamp
+    // manipulation — a genuine network outage lasting longer than this needs HR review anyway.
+    maxBackdateMinutes: int('MAX_BACKDATE_MINUTES', 5),
     // A queued punch or break time older than this (but inside the limit above) is accepted and the
     // shift is flagged "to check". Ordinary delays of a few minutes are not flagged.
-    reviewBackdateMinutes: int('REVIEW_BACKDATE_MINUTES', 10),
+    reviewBackdateMinutes: int('REVIEW_BACKDATE_MINUTES', 2),
     // A capture older than this would be near the end of its retention life on arrival.
     maxCaptureAgeDays: int('MAX_CAPTURE_AGE_DAYS', 7),
   },

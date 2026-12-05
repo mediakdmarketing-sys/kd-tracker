@@ -66,6 +66,9 @@ export default async function PayrollPage({ searchParams }) {
               Export CSV
             </a>
           ) : null}
+          <a className="btn" href={`/bff/api/payroll/daily-attendance?month=${month}`} title="One row per employee per day — punch in/out, break minutes, worked hours, day kind">
+            Daily Attendance (CSV)
+          </a>
         </div>
       </div>
 

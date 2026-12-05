@@ -2846,3 +2846,41 @@ select:focus {
   color: #fda4af;
   border-color: #4c0519;
 }
+
+/* =========================================================
+   Toast notifications — glass effect + flying animation
+   ========================================================= */
+
+@keyframes toast-fly-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-fly-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.92);
+  }
+}
+
+.toast-glass {
+  will-change: transform, opacity;
+}
+
+.toast-enter {
+  animation: toast-fly-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-leave {
+  animation: toast-fly-out 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+}

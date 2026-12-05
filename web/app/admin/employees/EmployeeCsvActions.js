@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { post } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 
 async function downloadEmployeesCsv() {
   const res = await fetch('/bff/api/admin/employees/export', { credentials: 'same-origin' });
@@ -118,6 +119,7 @@ function parseCsv(text) {
 
 export default function EmployeeCsvActions() {
   const router = useRouter();
+  const showToast = useToast();
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { created, skipped, errors }
@@ -130,8 +132,10 @@ export default function EmployeeCsvActions() {
     setExporting(true);
     try {
       await downloadEmployeesCsv();
+      showToast('employees.csv downloaded', 'success');
     } catch (err) {
       setExportError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setExporting(false);
     }
@@ -152,9 +156,14 @@ export default function EmployeeCsvActions() {
       const rows = parseCsv(text);
       const res = await post('/api/admin/employees/import', { rows });
       setResult(res);
-      if (res.created > 0) router.refresh();
+      if (res.created > 0) {
+        showToast(`${res.created} employee${res.created > 1 ? 's' : ''} imported`, 'success');
+        router.refresh();
+      }
+      if (res.errors.length > 0) showToast(`${res.errors.length} row${res.errors.length > 1 ? 's' : ''} failed`, 'error');
     } catch (err) {
       setImportError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(false);
     }

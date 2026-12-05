@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import InstallPrompt from '@/components/InstallPrompt';
+import { ToastProvider } from '@/lib/toast';
 
 // Fonts are self-hosted npm packages rather than next/font/google: that loader downloads from
 // Google at build time, and a failed download failed the whole deploy. globals.css's
@@ -47,7 +48,9 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme','light');` }} />
       </head>
       <body>
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
         {/* Register the service worker after the page loads — no impact on first render. */}
         <ServiceWorkerRegistrar />
         {/* "Add to home screen" / "Install app" prompt, shown once the browser fires the

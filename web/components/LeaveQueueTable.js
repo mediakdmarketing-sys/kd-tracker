@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { patch } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 import { dateLabel } from '@/lib/format';
 
 const STATUS_CLASS = {
@@ -19,6 +20,7 @@ const STATUS_CLASS = {
  */
 export default function LeaveQueueTable({ requests, reviewUrlBase, currentUserId = null }) {
   const router = useRouter();
+  const showToast = useToast();
   const [busyId, setBusyId] = useState(null);
   const [noteDraft, setNoteDraft] = useState({});
   const [error, setError] = useState(null);
@@ -31,9 +33,16 @@ export default function LeaveQueueTable({ requests, reviewUrlBase, currentUserId
         status,
         reviewNote: noteDraft[id]?.trim() || undefined,
       });
+      const req = requests.find((r) => r.id === id);
+      const name = req?.employeeName || 'Request';
+      showToast(
+        status === 'approved' ? `${name}'s leave approved` : `${name}'s leave rejected`,
+        status === 'approved' ? 'success' : 'error'
+      );
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusyId(null);
     }

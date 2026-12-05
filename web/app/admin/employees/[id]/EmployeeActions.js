@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { patch, call, del } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 import PasswordField from '@/components/PasswordField';
 import InviteCard from '@/components/InviteCard';
 
@@ -87,6 +88,7 @@ function ConfirmDialog({ title, message, confirmLabel = 'Confirm', danger = fals
 // ---------------------------------------------------------------------------
 export default function EmployeeActions({ employee, departments = [], viewer = {}, currentLeaderDepts = [] }) {
   const router = useRouter();
+  const showToast = useToast();
   // An account admin gives and takes the right. An ordinary HR admin can only GIVE it, and never to
   // themselves (the server enforces this; the box just does not offer what would be refused).
   const canGrant = Boolean(viewer.isAccountAdmin);
@@ -128,7 +130,7 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
     });
   }
 
-  async function update(body, label, dialogOpts) {
+  async function update(body, label, dialogOpts, successMsg) {
     if (dialogOpts) {
       const ok = await confirm(dialogOpts);
       if (!ok) return;
@@ -137,9 +139,11 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
     setError(null);
     try {
       await patch(`/api/admin/employees/${employee.id}`, body);
+      if (successMsg) showToast(successMsg, 'success');
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(null);
     }
@@ -187,9 +191,11 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
       const updated = await patch(`/api/admin/employees/${employee.id}`, { password: newPassword });
       closeReset();
       setInvite({ password: updated.temporaryPassword });
+      showToast('Password reset successfully', 'success');
       router.refresh();
     } catch (err) {
       setResetError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(null);
     }
@@ -212,9 +218,11 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
       const updated = await patch(`/api/admin/employees/${employee.id}`, { generatePassword: true });
       closeReset();
       setInvite({ password: updated.temporaryPassword });
+      showToast('Invitation created', 'success');
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(null);
     }
@@ -255,7 +263,8 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                     message: `${employee.name} will be signed out everywhere and won't be able to punch in until reactivated.`,
                     confirmLabel: 'Deactivate',
                     danger: true,
-                  }
+                  },
+                  `${employee.name} deactivated`
                 )
               }
             >
@@ -266,7 +275,7 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
               type="button"
               className="btn"
               disabled={busy !== null}
-              onClick={() => update({ status: 'active' }, 'activate')}
+              onClick={() => update({ status: 'active' }, 'activate', null, `${employee.name} reactivated`)}
             >
               {busy === 'activate' ? 'Reactivating…' : 'Reactivate'}
             </button>
@@ -323,7 +332,10 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                       message: `Screenshots and activity monitoring will be enabled for ${employee.name}.`,
                       confirmLabel: 'Turn on screenshots',
                       danger: false,
-                    }
+                    },
+                employee.consent.monitoring
+                  ? `Screenshots turned off for ${employee.name}`
+                  : `Screenshots turned on for ${employee.name}`
               )
             }
           >
@@ -349,7 +361,8 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                       message: `Audio recording will be disabled for ${employee.name}.`,
                       confirmLabel: 'Turn off audio',
                       danger: false,
-                    }
+                    },
+                    `Audio turned off for ${employee.name}`
                   )
                 }
               >
@@ -369,7 +382,8 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                       message: `Audio sampling will be enabled for ${employee.name}.`,
                       confirmLabel: 'Turn on audio',
                       danger: false,
-                    }
+                    },
+                    `Audio turned on for ${employee.name}`
                   )
                 }
               >
@@ -489,9 +503,11 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                 }
 
                 setShowEdit(false);
+                showToast(`${editName.trim()} updated`, 'success');
                 router.refresh();
               } catch (err) {
                 setEditError(err.message);
+                showToast(err.message, 'error');
               } finally {
                 setBusy(null);
               }
@@ -672,10 +688,12 @@ export default function EmployeeActions({ employee, departments = [], viewer = {
                 setError(null);
                 try {
                   await del(`/api/admin/employees/${employee.id}`);
+                  showToast(`${employee.name} deleted permanently`, 'error');
                   router.push('/admin/employees');
                   router.refresh();
                 } catch (err) {
                   setError(err.message);
+                  showToast(err.message, 'error');
                   setBusy(null);
                 }
               }}

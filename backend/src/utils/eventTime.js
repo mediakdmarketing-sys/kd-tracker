@@ -71,7 +71,7 @@ function resolvePunchTime({ requested, field = 'at', floorMs, now = t.now() }) {
     throw badRequest(`${field} is before the shift started.`);
   }
 
-  const earliestAllowed = t.hoursAgo(config.offline.maxBackdateHours, now);
+  const earliestAllowed = t.minutesAgo(config.offline.maxBackdateMinutes, now);
   if (ms < earliestAllowed) {
     return {
       at: now,
@@ -79,7 +79,7 @@ function resolvePunchTime({ requested, field = 'at', floorMs, now = t.now() }) {
       capped: true,
       reason: `A queued punch event was dated ${t.formatDuration(
         Math.floor((now - ms) / 1000)
-      )} ago, beyond the ${config.offline.maxBackdateHours}-hour limit. The server's own time was recorded instead and needs HR confirmation.`,
+      )} ago, beyond the ${config.offline.maxBackdateMinutes}-minute limit. The server's own time was recorded instead and needs HR confirmation.`,
     };
   }
 
@@ -87,7 +87,7 @@ function resolvePunchTime({ requested, field = 'at', floorMs, now = t.now() }) {
   // way a client can shorten its own break or lengthen its own shift, so HR is told (flag only; the
   // hours are not changed). A few minutes of lateness is ordinary and passes quietly.
   const lateSeconds = Math.floor((now - ms) / 1000);
-  const reviewAfter = (config.offline.reviewBackdateMinutes ?? 10) * 60;
+  const reviewAfter = (config.offline.reviewBackdateMinutes ?? 2) * 60;
   if (lateSeconds > reviewAfter) {
     return {
       at: ms,

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { post, call } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 import InviteCard from '@/components/InviteCard';
 
 const EMPTY = { name: '', email: '', password: '', department: '', role: 'user', birthday: '', accountAdmin: false };
@@ -13,6 +14,7 @@ const EMPTY = { name: '', email: '', password: '', department: '', role: 'user',
  */
 export default function NewEmployeeForm({ departments = [], viewerIsAccountAdmin = false }) {
   const router = useRouter();
+  const showToast = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   // For leader role: which departments this person leads
@@ -67,9 +69,11 @@ export default function NewEmployeeForm({ departments = [], viewerIsAccountAdmin
       }
 
       setInvite({ name: created.name, email: created.email, password: created.temporaryPassword });
+      showToast(`${created.name} added`, 'success');
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(false);
     }

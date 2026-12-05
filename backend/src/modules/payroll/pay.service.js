@@ -96,10 +96,16 @@ function currentLimits() {
  * What kind of day a day's work makes. The work is counted with breaks taken out, so someone who
  * takes a break and stays late to finish their hours gets a full day exactly like someone who takes
  * none and leaves on time.
+ *
+ * Half-day rule: ONLY exactly halfSeconds (±60 s tolerance) qualifies as a half day.
+ * Any worked time above halfSeconds but below fullSeconds is "partial" — it does NOT count as a
+ * half day. This prevents someone working 8h 59m from being paid the same as a genuine 4.5h half.
  */
 function dayKind(workedSeconds, { fullSeconds, halfSeconds }) {
   if (workedSeconds >= fullSeconds) return 'full';
-  if (workedSeconds >= halfSeconds) return 'half';
+  // Exact half-day only: within ±60 seconds of the half-day threshold.
+  const HALF_TOLERANCE_SECONDS = 60;
+  if (Math.abs(workedSeconds - halfSeconds) <= HALF_TOLERANCE_SECONDS) return 'half';
   return 'partial';
 }
 

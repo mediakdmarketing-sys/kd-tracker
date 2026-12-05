@@ -13,6 +13,9 @@ const { validate, q } = require('../../middleware/validate');
 const { asyncHandler } = require('../../utils/http');
 const { sendCsv } = require('../../utils/csv');
 const audit = require('../../services/audit');
+const { db } = require('../../db');
+const t = require('../../utils/time');
+const { toIso } = require('../../utils/http');
 
 const router = express.Router();
 router.use(authenticate, requireAdmin);
@@ -84,6 +87,94 @@ router.get(
         { key: 'otherHours', label: 'Other Hours' },
       ],
       rows
+    );
+  })
+);
+
+// --- Daily attendance export ---------------------------------------------------------------
+//
+// One row per employee per day for the selected month.
+// Columns: Employee Name, Email, Department, Date, Punch In, Punch Out,
+//          Break Minutes, Worked Hours, Day Kind (full / half / partial)
+//
+// Multiple closed shifts on the same date (multi-display setups, or a lunch punch-out)
+// are summed per (employee, date) so the day kind classification matches payroll exactly.
+router.get(
+  '/daily-attendance',
+  validate(
+    z.object({
+      month: MONTH,
+      department: z.string().max(120).optional(),
+    }),
+    'query'
+  ),
+  asyncHandler(async (req, res) => {
+    const { month, department } = q(req);
+    const { start, end } = t.monthBounds(month);
+    const limits = pay.currentLimits();
+
+    // Sum multiple shifts on the same date so day-kind matches payroll's payableDays logic.
+    const query = db()('attendance as a')
+      .join('employees as e', 'e.id', 'a.employee_id')
+      .where('a.status', 'closed')
+      .whereBetween('a.date', [start, end])
+      .groupBy('a.employee_id', 'a.date', 'e.name', 'e.email', 'e.department')
+      .select(
+        'e.name',
+        'e.email',
+        'e.department',
+        'a.date'
+      )
+      .min({ first_punch_in: 'a.punch_in' })
+      .max({ last_punch_out: 'a.punch_out' })
+      .sum({ total_worked: 'a.total_worked_seconds' })
+      .sum({ total_break: 'a.total_break_seconds' })
+      .orderByRaw('e.name ASC, a.date ASC');
+
+    if (department) query.andWhere('e.department', department);
+
+    const rows = await query;
+
+    const shaped = rows
+      .filter((r) => Number(r.total_worked) > 0)
+      .map((r) => {
+        const worked = Number(r.total_worked) || 0;
+        const breakSec = Number(r.total_break) || 0;
+        const kind = pay.dayKind(worked, limits);
+        return {
+          name: r.name,
+          email: r.email,
+          department: r.department || '',
+          date: r.date,
+          punchIn:  r.first_punch_in  ? toIso(r.first_punch_in)  : '',
+          punchOut: r.last_punch_out  ? toIso(r.last_punch_out)  : '',
+          breakMinutes: Math.round(breakSec / 60),
+          workedHours:  Math.round((worked / 3600) * 100) / 100,
+          dayKind: kind,
+        };
+      });
+
+    await audit.record(req, {
+      action: audit.ACTIONS.EXPORTED_REPORT,
+      targetType: 'payroll',
+      details: { kind: 'daily_attendance', month, department: department || null, rows: shaped.length },
+    });
+
+    return sendCsv(
+      res,
+      `daily-attendance_${month}.csv`,
+      [
+        { key: 'name',         label: 'Employee Name' },
+        { key: 'email',        label: 'Email' },
+        { key: 'department',   label: 'Department' },
+        { key: 'date',         label: 'Date' },
+        { key: 'punchIn',      label: 'Punch In' },
+        { key: 'punchOut',     label: 'Punch Out' },
+        { key: 'breakMinutes', label: 'Break (min)' },
+        { key: 'workedHours',  label: 'Worked Hours' },
+        { key: 'dayKind',      label: 'Day Kind' },
+      ],
+      shaped
     );
   })
 );

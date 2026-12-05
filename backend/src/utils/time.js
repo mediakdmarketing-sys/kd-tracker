@@ -66,6 +66,10 @@ function hoursAgo(hours, from = Date.now()) {
   return from - hours * 60 * 60 * 1000;
 }
 
+function minutesAgo(minutes, from = Date.now()) {
+  return from - minutes * 60 * 1000;
+}
+
 /** Seconds between two epoch-ms instants, floored, never negative. */
 function secondsBetween(startMs, endMs) {
   return Math.max(0, Math.floor((endMs - startMs) / 1000));
@@ -103,6 +107,7 @@ module.exports = {
   previousMonth,
   daysAgo,
   hoursAgo,
+  minutesAgo,
   secondsBetween,
   secondsToHours,
   formatDuration,

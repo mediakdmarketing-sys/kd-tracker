@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { del } from '@/lib/client';
+import { useToast } from '@/lib/toast';
 
 function ConfirmDialog({ name, onConfirm, onCancel }) {
   const cancelRef = useRef(null);
@@ -75,6 +76,7 @@ function ConfirmDialog({ name, onConfirm, onCancel }) {
  */
 export default function DeleteEmployeeButton({ employeeId, employeeName }) {
   const router = useRouter();
+  const showToast = useToast();
   const [showDialog, setShowDialog] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -85,9 +87,11 @@ export default function DeleteEmployeeButton({ employeeId, employeeName }) {
     setError(null);
     try {
       await del(`/api/admin/employees/${employeeId}`);
+      showToast(`${employeeName} deleted permanently`, 'error');
       router.refresh();
     } catch (err) {
       setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setBusy(false);
     }
