@@ -4,6 +4,27 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { post } from '@/lib/client';
 
+async function downloadEmployeesCsv() {
+  const res = await fetch('/bff/api/admin/employees/export', { credentials: 'same-origin' });
+  if (!res.ok) {
+    let msg = `Export failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body?.error?.message) msg = body.error.message;
+    } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'employees.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 /**
  * Two buttons: "Export CSV" and "Import CSV".
  *
@@ -101,6 +122,20 @@ export default function EmployeeCsvActions() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { created, skipped, errors }
   const [importError, setImportError] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(null);
+
+  async function handleExport() {
+    setExportError(null);
+    setExporting(true);
+    try {
+      await downloadEmployeesCsv();
+    } catch (err) {
+      setExportError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function handleImport(e) {
     const file = e.target.files?.[0];
@@ -127,14 +162,21 @@ export default function EmployeeCsvActions() {
 
   return (
     <div className="inline" style={{ gap: 8, flexWrap: 'wrap' }}>
-      {/* Export: browser downloads directly from the BFF endpoint */}
-      <a
-        href="/bff/api/admin/employees/export"
-        download="employees.csv"
+      {/* Export: fetch so we can surface errors instead of a silent browser download failure */}
+      <button
+        type="button"
         className="btn"
+        disabled={exporting}
+        onClick={handleExport}
       >
-        ↓ Export CSV
-      </a>
+        {exporting ? 'Exporting…' : '↓ Export CSV'}
+      </button>
+
+      {exportError && (
+        <div className="notice notice-danger" style={{ width: '100%', marginTop: 4 }}>
+          {exportError}
+        </div>
+      )}
 
       {/* Import trigger */}
       <button
