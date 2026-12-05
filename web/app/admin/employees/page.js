@@ -5,6 +5,7 @@ import RangeFilter from '@/components/RangeFilter';
 import Pager from '@/components/Pager';
 import NewEmployeeForm from './NewEmployeeForm';
 import EmployeeCsvActions from './EmployeeCsvActions';
+import DeleteEmployeeButton from './DeleteEmployeeButton';
 import { dateLabel } from '@/lib/format';
 import AgentBadge from '@/components/AgentBadge';
 
@@ -26,7 +27,6 @@ export default async function EmployeesPage({ searchParams }) {
     api(`/api/admin/employees?${query}`),
     api('/api/admin/departments'),
   ]);
-
   return (
     <>
       <div className="page-head">
@@ -72,12 +72,13 @@ export default async function EmployeesPage({ searchParams }) {
                   <th>Consent</th>
                   <th>Agent</th>
                   <th>Status</th>
+                  {viewer.isAccountAdmin && <th></th>}
                 </tr>
               </thead>
               <tbody>
                 {result.data.length === 0 ? (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={viewer.isAccountAdmin ? 8 : 7}>
                       <div className="empty">No employees match.</div>
                     </td>
                   </tr>
@@ -130,6 +131,14 @@ export default async function EmployeesPage({ searchParams }) {
                           {employee.status === 'active' ? 'Active' : 'Deactivated'}
                         </span>
                       </td>
+                      {viewer.isAccountAdmin && (
+                        <td style={{ textAlign: 'right' }}>
+                          <DeleteEmployeeButton
+                            employeeId={employee.id}
+                            employeeName={employee.name}
+                          />
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
