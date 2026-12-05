@@ -386,6 +386,113 @@ router.get(
   })
 );
 
+// --- Employee CSV export ---------------------------------------------------------------
+
+/**
+ * GET /api/admin/employees/export
+ *
+ * Downloads the full employee list as a UTF-8 CSV file.
+ * Columns match the import template exactly so the same file can be edited and re-imported.
+ * Inactive employees are included (marked in the Status column) so a bulk export captures
+ * the full roster.
+ *
+ * MUST be registered before /employees/:id so Express does not swallow "export" as an id.
+ */
+router.get(
+  '/employees/export',
+  asyncHandler(async (req, res) => {
+    const { rows } = await service.listEmployees({ limit: 10000, offset: 0 });
+    await audit.record(req, {
+      action: audit.ACTIONS.EXPORTED_REPORT,
+      targetType: 'employee',
+      details: { kind: 'employees_csv', count: rows.length },
+    });
+    sendCsv(res, 'employees.csv', [
+      { key: 'name',           label: 'Name' },
+      { key: 'email',          label: 'Email' },
+      { key: 'employeeCode',   label: 'Employee Code' },
+      { key: 'department',     label: 'Department' },
+      { key: 'role',           label: 'Role' },
+      { key: 'timezone',       label: 'Timezone' },
+      { key: 'status',         label: 'Status' },
+      { key: 'birthday',       label: 'Birthday (YYYY-MM-DD)' },
+    ], rows.map((e) => ({
+      name:         e.name,
+      email:        e.email,
+      employeeCode: e.employeeCode || '',
+      department:   e.department  || '',
+      role:         e.role,
+      timezone:     e.timezone    || '',
+      status:       e.status,
+      birthday:     e.birthday    || '',
+    })));
+  })
+);
+
+// --- Employee CSV import ---------------------------------------------------------------
+
+const importRowSchema = z.object({
+  name:         z.string().trim().min(1).max(200),
+  email:        z.string().trim().toLowerCase().email(),
+  employeeCode: z.string().trim().max(50).optional(),
+  department:   z.string().trim().max(120).optional(),
+  role:         z.enum(['admin', 'leader', 'user']).optional(),
+  timezone:     z.string().trim().max(64).optional(),
+  birthday:     z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+});
+
+const importBodySchema = z.object({
+  rows: z.array(importRowSchema).min(1).max(500),
+});
+
+/**
+ * POST /api/admin/employees/import
+ *
+ * Bulk-creates employees from a JSON array parsed from a CSV on the client.
+ * The browser parses the CSV and sends rows as JSON (avoids multipart/form-data
+ * complexity and aligns with how every other endpoint works).
+ *
+ * Each row is validated with the same rules as a single POST /employees.
+ * Duplicate emails are skipped (not an error) so the same file can be re-imported
+ * after a partial failure without creating duplicates.
+ *
+ * Returns:
+ *   { created, skipped, errors: [{ row, email, message }] }
+ *
+ * MUST be registered before /employees/:id so Express does not swallow "import" as an id.
+ */
+router.post(
+  '/employees/import',
+  validate(importBodySchema),
+  asyncHandler(async (req, res) => {
+    const results = { created: 0, skipped: 0, errors: [] };
+
+    for (let i = 0; i < req.body.rows.length; i++) {
+      const row = req.body.rows[i];
+      try {
+        const created = await service.createEmployee({ ...row, mustChangePassword: true });
+        await audit.record(req, {
+          action: audit.ACTIONS.CREATED_EMPLOYEE,
+          targetEmployeeId: created.id,
+          targetType: 'employee',
+          targetId: created.id,
+          details: { email: created.email, role: created.role, source: 'csv_import' },
+        });
+        results.created++;
+      } catch (err) {
+        if (err.status === 409) {
+          // Duplicate email — treat as a skip, not an error.
+          results.skipped++;
+        } else {
+          results.errors.push({ row: i + 2, email: row.email, message: err.message });
+        }
+      }
+    }
+
+    res.json(results);
+  })
+);
+
 router.get(
   '/employees/:id',
   asyncHandler(async (req, res) => {
@@ -1176,109 +1283,6 @@ router.get(
       targetId: row.id,
     });
     sendWithRange(req, res, buffer, contentType);
-  })
-);
-
-// --- Employee CSV export ---------------------------------------------------------------
-
-/**
- * GET /api/admin/employees/export
- *
- * Downloads the full employee list as a UTF-8 CSV file.
- * Columns match the import template exactly so the same file can be edited and re-imported.
- * Inactive employees are included (marked in the Status column) so a bulk export captures
- * the full roster.
- */
-router.get(
-  '/employees/export',
-  asyncHandler(async (req, res) => {
-    const { rows } = await service.listEmployees({ limit: 10000, offset: 0 });
-    await audit.record(req, {
-      action: audit.ACTIONS.EXPORTED_REPORT,
-      targetType: 'employee',
-      details: { kind: 'employees_csv', count: rows.length },
-    });
-    sendCsv(res, 'employees.csv', [
-      { key: 'name',           label: 'Name' },
-      { key: 'email',          label: 'Email' },
-      { key: 'employeeCode',   label: 'Employee Code' },
-      { key: 'department',     label: 'Department' },
-      { key: 'role',           label: 'Role' },
-      { key: 'timezone',       label: 'Timezone' },
-      { key: 'status',         label: 'Status' },
-      { key: 'birthday',       label: 'Birthday (YYYY-MM-DD)' },
-    ], rows.map((e) => ({
-      name:         e.name,
-      email:        e.email,
-      employeeCode: e.employeeCode || '',
-      department:   e.department  || '',
-      role:         e.role,
-      timezone:     e.timezone    || '',
-      status:       e.status,
-      birthday:     e.birthday    || '',
-    })));
-  })
-);
-
-// --- Employee CSV import ---------------------------------------------------------------
-
-/**
- * POST /api/admin/employees/import
- *
- * Bulk-creates employees from a JSON array parsed from a CSV on the client.
- * The browser parses the CSV and sends rows as JSON (avoids multipart/form-data
- * complexity and aligns with how every other endpoint works).
- *
- * Each row is validated with the same rules as a single POST /employees.
- * Duplicate emails are skipped (not an error) so the same file can be re-imported
- * after a partial failure without creating duplicates.
- *
- * Returns:
- *   { created, skipped, errors: [{ row, email, message }] }
- */
-const importRowSchema = z.object({
-  name:         z.string().trim().min(1).max(200),
-  email:        z.string().trim().toLowerCase().email(),
-  employeeCode: z.string().trim().max(50).optional(),
-  department:   z.string().trim().max(120).optional(),
-  role:         z.enum(['admin', 'leader', 'user']).optional(),
-  timezone:     z.string().trim().max(64).optional(),
-  birthday:     z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-});
-
-const importBodySchema = z.object({
-  rows: z.array(importRowSchema).min(1).max(500),
-});
-
-router.post(
-  '/employees/import',
-  validate(importBodySchema),
-  asyncHandler(async (req, res) => {
-    const results = { created: 0, skipped: 0, errors: [] };
-
-    for (let i = 0; i < req.body.rows.length; i++) {
-      const row = req.body.rows[i];
-      try {
-        const created = await service.createEmployee({ ...row, mustChangePassword: true });
-        await audit.record(req, {
-          action: audit.ACTIONS.CREATED_EMPLOYEE,
-          targetEmployeeId: created.id,
-          targetType: 'employee',
-          targetId: created.id,
-          details: { email: created.email, role: created.role, source: 'csv_import' },
-        });
-        results.created++;
-      } catch (err) {
-        if (err.status === 409) {
-          // Duplicate email — treat as a skip, not an error.
-          results.skipped++;
-        } else {
-          results.errors.push({ row: i + 2, email: row.email, message: err.message });
-        }
-      }
-    }
-
-    res.json(results);
   })
 );
 
